@@ -1,0 +1,101 @@
+@WarehouseManager_HostAddress = http://localhost:5179
+
+### Проверка состояния сервиса
+GET {{WarehouseManager_HostAddress}}/health
+Accept: text/plain
+
+### Общая сводка по складу
+GET {{WarehouseManager_HostAddress}}/api/reports/summary
+Accept: application/json
+
+### Товары, которые ниже минимального запаса
+GET {{WarehouseManager_HostAddress}}/api/reports/low-stock
+Accept: application/json
+
+### Список товаров с поиском и пагинацией
+GET {{WarehouseManager_HostAddress}}/api/products?search=ноут&page=1&pageSize=20
+Accept: application/json
+
+### Категории товаров
+GET {{WarehouseManager_HostAddress}}/api/products/categories
+Accept: application/json
+
+### Создание товара
+POST {{WarehouseManager_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "sku": "EL-1004",
+  "name": "Веб-камера FullHD",
+  "category": "Электроника",
+  "unit": "шт.",
+  "price": 5490,
+  "minStock": 10
+}
+
+### Список складов
+GET {{WarehouseManager_HostAddress}}/api/warehouses
+Accept: application/json
+
+### Создание склада
+POST {{WarehouseManager_HostAddress}}/api/warehouses
+Content-Type: application/json
+
+{
+  "name": "Южный склад",
+  "address": "г. Краснодар, ул. Южная, д. 5",
+  "capacity": 400
+}
+
+### Текущие остатки (только ниже минимума)
+GET {{WarehouseManager_HostAddress}}/api/stock?lowOnly=true
+Accept: application/json
+
+### Приход товара на склад
+POST {{WarehouseManager_HostAddress}}/api/stock/receive
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "warehouseId": 1,
+  "quantity": 10,
+  "comment": "Поставка от ООО «ТехноСнаб»"
+}
+
+### Расход (отгрузка) товара
+POST {{WarehouseManager_HostAddress}}/api/stock/ship
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "warehouseId": 1,
+  "quantity": 2,
+  "comment": "Отгрузка по заказу № 1060"
+}
+
+### Перемещение между складами
+POST {{WarehouseManager_HostAddress}}/api/stock/transfer
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "fromWarehouseId": 1,
+  "toWarehouseId": 2,
+  "quantity": 3,
+  "comment": "Перевод в северный филиал"
+}
+
+### Инвентаризация (установка фактического остатка)
+POST {{WarehouseManager_HostAddress}}/api/stock/adjust
+Content-Type: application/json
+
+{
+  "productId": 2,
+  "warehouseId": 1,
+  "newQuantity": 9,
+  "comment": "Пересчёт по итогам инвентаризации"
+}
+
+### Журнал операций
+GET {{WarehouseManager_HostAddress}}/api/stock/movements?take=20
+Accept: application/json

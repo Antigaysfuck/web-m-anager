@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warehouse Manager — Система управления складом</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b8cff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5V8z'/%3E%3Cpath d='M3 8l9 5 9-5'/%3E%3Cpath d='M12 21V13'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0a0f1e;
+      --panel: rgba(20, 29, 54, 0.82);
+      --panel-solid: #141d36;
+      --field: #0d1428;
+      --border: #263459;
+      --border-soft: rgba(94, 122, 190, 0.22);
+      --text: #e8eeff;
+      --muted: #8d9cc4;
+      --accent: #5b8cff;
+      --accent-2: #2dd4a7;
+      --warn: #ffb74a;
+      --danger: #ff6b7a;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { color-scheme: dark; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 500px at 8% -8%, rgba(91, 140, 255, 0.18), transparent 60%),
+        radial-gradient(800px 450px at 96% 0%, rgba(45, 212, 167, 0.12), transparent 55%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, Roboto, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #5b8cff, #7d63ff 55%, #2dd4a7 130%);
+      box-shadow: 0 10px 26px rgba(91, 140, 255, 0.35);
+      flex: none;
+    }
+
+    .brand-mark svg { width: 26px; height: 26px; }
+
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(45, 212, 167, 0.08);
+      color: #7ff0d0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .status-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 0 4px rgba(45, 212, 167, 0.18);
+    }
+
+    .status-pill.offline { background: rgba(255, 107, 122, 0.1); color: #ff9aa5; }
+    .status-pill.offline .dot { background: var(--danger); box-shadow: 0 0 0 4px rgba(255, 107, 122, 0.18); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: linear-gradient(160deg, rgba(26, 37, 68, 0.9), rgba(17, 25, 48, 0.9));
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 18px 20px 16px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .stat-card:hover { transform: translateY(-2px); border-color: rgba(91, 140, 255, 0.45); }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      margin-top: 8px;
+      font-size: 29px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .stat-sub { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+
+    .stat-card.alert .stat-value { color: var(--warn); }
+    .stat-card.good .stat-value { color: var(--accent-2); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab:hover { color: var(--text); background: rgba(91, 140, 255, 0.09); }
+
+    .tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, #5b8cff, #7d63ff);
+      box-shadow: 0 8px 20px rgba(91, 140, 255, 0.32);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.22s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    .card + .card { margin-top: 16px; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .card-head .hint { color: var(--muted); font-size: 13px; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .toolbar .grow { flex: 1 1 220px; min-width: 180px; }
+    .toolbar .shrink { flex: 0 1 220px; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--field);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input::placeholder, textarea::placeholder { color: #62719a; }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.22);
+    }
+
+    input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: transparent;
+      text-decoration: none;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, #5b8cff, #7d63ff);
+      box-shadow: 0 8px 20px rgba(91, 140, 255, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-ghost { border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent); background: rgba(91, 140, 255, 0.1); }
+
+    .btn-danger-ghost { border-color: rgba(255, 107, 122, 0.35); color: #ff9aa5; }
+    .btn-danger-ghost:hover { background: rgba(255, 107, 122, 0.12); border-color: rgba(255, 107, 122, 0.6); }
+
+    .btn-sm { padding: 5px 11px; font-size: 12.5px; border-radius: 8px; }
+
+    .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 12px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(94, 122, 190, 0.13);
+      vertical-align: middle;
+      font-size: 14px;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.12s ease; }
+    tbody tr:hover { background: rgba(91, 140, 255, 0.055); }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th.num { text-align: right; }
+
+    .cell-title { font-weight: 600; }
+    .cell-sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 26px 12px;
+      font-size: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-low { background: rgba(255, 107, 122, 0.14); color: #ff9aa5; }
+    .badge-ok { background: rgba(45, 212, 167, 0.13); color: #63e6c0; }
+    .badge-in { background: rgba(45, 212, 167, 0.13); color: #63e6c0; }
+    .badge-out { background: rgba(255, 107, 122, 0.14); color: #ff9aa5; }
+    .badge-transfer { background: rgba(91, 140, 255, 0.16); color: #9db9ff; }
+    .badge-adjust { background: rgba(255, 183, 74, 0.14); color: #ffce85; }
+
+    .qty { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .qty-low { color: #ff9aa5; }
+
+    .pos { color: #63e6c0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .neg { color: #ff9aa5; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .field[hidden] { display: none; }
+
+    .form-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .inline-form {
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      background: rgba(13, 20, 40, 0.55);
+    }
+
+    .inline-form[hidden] { display: none; }
+
+    .warehouse-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .warehouse-card { display: flex; flex-direction: column; gap: 10px; }
+    .warehouse-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .warehouse-head h3 { margin: 0 0 3px; font-size: 16.5px; }
+    .warehouse-head p { margin: 0; }
+
+    .progress {
+      height: 8px;
+      border-radius: 999px;
+      background: #0c1327;
+      overflow: hidden;
+      border: 1px solid rgba(94, 122, 190, 0.18);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5b8cff, #2dd4a7);
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.warn { background: linear-gradient(90deg, #ffb74a, #ff7a7a); }
+
+    .warehouse-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(94, 122, 190, 0.15);
+    }
+
+    .warehouse-meta div { display: flex; flex-direction: column; gap: 2px; }
+    .meta-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .meta-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .share {
+      height: 6px;
+      border-radius: 999px;
+      background: #0c1327;
+      overflow: hidden;
+      margin-top: 6px;
+      min-width: 90px;
+    }
+
+    .share-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5b8cff, #7d63ff);
+    }
+
+    .toasts {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+      max-width: min(420px, calc(100vw - 40px));
+    }
+
+    .toast {
+      background: #161f3c;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      animation: toastIn 0.22s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.error { border-left-color: var(--danger); }
+    .toast.hide { opacity: 0; transform: translateY(8px); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      color: #5f6f99;
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 720px) {
+      .app { padding: 18px 14px 36px; }
+      .brand h1 { font-size: 18px; }
+      .stat-value { font-size: 24px; }
+      .card { padding: 16px; }
+      .warehouse-meta { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/>
+            <path d="M3 8l9 5 9-5"/>
+            <path d="M12 21V13"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Warehouse Manager</h1>
+          <p>Система управления складом</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-pill" id="api-status"><span class="dot"></span><span id="api-status-text">API онлайн</span></span>
+        <a class="btn btn-ghost" href="/swagger" target="_blank" rel="noopener">Swagger API</a>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Ключевые показатели">
+      <div class="stat-card">
+        <div class="stat-label">Товары</div>
+        <div class="stat-value" id="stat-products">—</div>
+        <div class="stat-sub" id="stat-products-sub">в номенклатуре</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Склады</div>
+        <div class="stat-value" id="stat-warehouses">—</div>
+        <div class="stat-sub">в системе</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Единиц на складах</div>
+        <div class="stat-value" id="stat-units">—</div>
+        <div class="stat-sub">суммарный остаток</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Стоимость запасов</div>
+        <div class="stat-value" id="stat-value">—</div>
+        <div class="stat-sub" id="stat-value-sub">по цене номенклатуры</div>
+      </div>
+      <div class="stat-card" id="stat-low-card">
+        <div class="stat-label">Ниже минимума</div>
+        <div class="stat-value" id="stat-low">—</div>
+        <div class="stat-sub" id="stat-low-sub">требуют пополнения</div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="stock" role="tab">Остатки</button>
+      <button class="tab" data-tab="products" role="tab">Товары</button>
+      <button class="tab" data-tab="warehouses" role="tab">Склады</button>
+      <button class="tab" data-tab="operations" role="tab">Операции</button>
+      <button class="tab" data-tab="report" role="tab">Отчёт</button>
+    </nav>
+
+    <main>
+      <section class="panel active" id="panel-stock">
+        <div class="card">
+          <div class="card-head">
+            <h2>Остатки на складах</h2>
+            <span class="hint" id="stock-count"></span>
+          </div>
+          <div class="toolbar">
+            <div class="shrink">
+              <select id="stock-warehouse" aria-label="Фильтр по складу"></select>
+            </div>
+            <div class="grow">
+              <input id="stock-search" type="search" placeholder="Поиск по наименованию или артикулу…" autocomplete="off">
+            </div>
+            <label class="check">
+              <input type="checkbox" id="stock-low"> Только ниже минимума
+            </label>
+            <button class="btn btn-ghost" id="stock-refresh" type="button">Обновить</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Товар</th>
+                  <th>Склад</th>
+                  <th>Остаток</th>
+                  <th>Цена</th>
+                  <th class="num">Стоимость</th>
+                </tr>
+              </thead>
+              <tbody id="stock-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-products">
+        <div class="card">
+          <div class="card-head">
+            <h2>Номенклатура</h2>
+            <button class="btn btn-primary" id="toggle-product-form" type="button">Добавить товар</button>
+          </div>
+
+          <form class="inline-form" id="product-form" hidden>
+            <div class="form-grid">
+              <div class="field">
+                <label for="product-sku">Артикул</label>
+                <input id="product-sku" name="sku" required minlength="2" maxlength="32" placeholder="Например, EL-1004">
+              </div>
+              <div class="field">
+                <label for="product-name">Наименование</label>
+                <input id="product-name" name="name" required maxlength="200" placeholder="Например, Веб-камера FullHD">
+              </div>
+              <div class="field">
+                <label for="product-category">Категория</label>
+                <input id="product-category" name="category" required maxlength="100" list="category-list" placeholder="Электроника">
+                <datalist id="category-list"></datalist>
+              </div>
+              <div class="field">
+                <label for="product-unit">Единица измерения</label>
+                <select id="product-unit" name="unit">
+                  <option value="шт.">шт.</option>
+                  <option value="упак.">упак.</option>
+                  <option value="кг">кг</option>
+                  <option value="л">л</option>
+                  <option value="компл.">компл.</option>
+                  <option value="м">м</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="product-price">Цена, ₽</label>
+                <input id="product-price" name="price" type="number" required min="0.01" step="0.01" placeholder="4990">
+              </div>
+              <div class="field">
+                <label for="product-minstock">Минимальный запас</label>
+                <input id="product-minstock" name="minStock" type="number" required min="0" step="1" value="5">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Сохранить товар</button>
+              <button class="btn btn-ghost" type="button" id="cancel-product-form">Отмена</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Артикул</th>
+                  <th>Наименование</th>
+                  <th>Категория</th>
+                  <th>Ед.</th>
+                  <th class="num">Цена</th>
+                  <th class="num">Мин. запас</th>
+                  <th class="num">На складах</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="products-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-warehouses">
+        <div class="card">
+          <div class="card-head">
+            <h2>Склады</h2>
+            <button class="btn btn-primary" id="toggle-warehouse-form" type="button">Добавить склад</button>
+          </div>
+
+          <form class="inline-form" id="warehouse-form" hidden>
+            <div class="form-grid">
+              <div class="field">
+                <label for="warehouse-name">Название</label>
+                <input id="warehouse-name" name="name" required maxlength="150" placeholder="Например, Южный склад">
+              </div>
+              <div class="field">
+                <label for="warehouse-address">Адрес</label>
+                <input id="warehouse-address" name="address" required maxlength="300" placeholder="г. Краснодар, ул. Южная, д. 5">
+              </div>
+              <div class="field">
+                <label for="warehouse-capacity">Вместимость, ед. (необязательно)</label>
+                <input id="warehouse-capacity" name="capacity" type="number" min="1" step="1" placeholder="Без ограничения">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Сохранить склад</button>
+              <button class="btn btn-ghost" type="button" id="cancel-warehouse-form">Отмена</button>
+            </div>
+          </form>
+
+          <div class="warehouse-grid" id="warehouse-cards"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-operations">
+        <div class="card">
+          <div class="card-head">
+            <h2>Новая складская операция</h2>
+            <span class="hint">Приход, расход, перемещение или инвентаризация</span>
+          </div>
+          <form id="operation-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="op-type">Операция</label>
+                <select id="op-type">
+                  <option value="incoming">Приход</option>
+                  <option value="outgoing">Расход</option>
+                  <option value="transfer">Перемещение</option>
+                  <option value="adjustment">Инвентаризация</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="op-product">Товар</label>
+                <select id="op-product" required></select>
+              </div>
+              <div class="field">
+                <label for="op-warehouse" id="op-warehouse-label">Склад</label>
+                <select id="op-warehouse" required></select>
+              </div>
+              <div class="field" id="op-warehouse-to-field" hidden>
+                <label for="op-warehouse-to">Склад-получатель</label>
+                <select id="op-warehouse-to"></select>
+              </div>
+              <div class="field">
+                <label for="op-quantity" id="op-quantity-label">Количество</label>
+                <input id="op-quantity" type="number" required min="1" step="1" placeholder="10">
+              </div>
+              <div class="field">
+                <label for="op-comment">Комментарий</label>
+                <input id="op-comment" maxlength="300" placeholder="Например, поставка от ООО «ТехноСнаб»">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="op-submit">Выполнить операцию</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Журнал операций</h2>
+            <span class="hint" id="movements-count"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Дата и время</th>
+                  <th>Операция</th>
+                  <th>Товар</th>
+                  <th>Склад</th>
+                  <th class="num">Кол-во</th>
+                  <th>Комментарий</th>
+                </tr>
+              </thead>
+              <tbody id="movements-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-report">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h2>Дефицит товаров</h2>
+              <span class="hint" id="low-stock-hint"></span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th class="num">Остаток</th>
+                    <th class="num">Минимум</th>
+                    <th class="num">Дефицит</th>
+                  </tr>
+                </thead>
+                <tbody id="low-stock-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Запасы по категориям</h2>
+              <span class="hint">Стоимость и доля в общем объёме</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Категория</th>
+                    <th class="num">Товаров</th>
+                    <th class="num">Единиц</th>
+                    <th class="num">Стоимость</th>
+                  </tr>
+                </thead>
+                <tbody id="category-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>Warehouse Manager · ASP.NET Core 11 · Entity Framework Core · SQLite</footer>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      products: [],
+      warehouses: [],
+      stock: [],
+      movements: [],
+      summary: null,
+      lowStock: [],
+      categories: []
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+
+    const fmtMoney = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 });
+    const fmtMoneyExact = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtNumber = new Intl.NumberFormat('ru-RU');
+    const fmtDate = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+    const movementBadge = {
+      Incoming: 'badge-in',
+      Outgoing: 'badge-out',
+      TransferOut: 'badge-transfer',
+      TransferIn: 'badge-transfer',
+      Adjustment: 'badge-adjust'
+    };
+
+    const opConfig = {
+      incoming: { url: '/api/stock/receive', warehouseLabel: 'Склад', quantityLabel: 'Количество', secondWarehouse: false, min: 1, success: 'Приход оформлен' },
+      outgoing: { url: '/api/stock/ship', warehouseLabel: 'Склад', quantityLabel: 'Количество', secondWarehouse: false, min: 1, success: 'Расход оформлен' },
+      transfer: { url: '/api/stock/transfer', warehouseLabel: 'Склад-отправитель', quantityLabel: 'Количество', secondWarehouse: true, min: 1, success: 'Перемещение выполнено' },
+      adjustment: { url: '/api/stock/adjust', warehouseLabel: 'Склад', quantityLabel: 'Фактическое количество', secondWarehouse: false, min: 0, success: 'Остаток скорректирован' }
+    };
+
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function fmtPrice(value) {
+      return Number.isInteger(value) ? fmtMoney.format(value) : fmtMoneyExact.format(value);
+    }
+
+    function toast(message, type = 'success') {
+      const el = document.createElement('div');
+      el.className = 'toast' + (type === 'error' ? ' error' : '');
+      el.textContent = message;
+      $('#toasts').appendChild(el);
+      setTimeout(() => {
+        el.classList.add('hide');
+        setTimeout(() => el.remove(), 300);
+      }, 4200);
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+      });
+
+      if (response.status === 204) return null;
+
+      const isJson = (response.headers.get('content-type') || '').includes('json');
+      const data = isJson ? await response.json() : null;
+
+      if (!response.ok) {
+        let message = data?.detail || data?.title || 'Ошибка запроса (' + response.status + ')';
+        if (data?.errors) {
+          const first = Object.values(data.errors).flat()[0];
+          if (first) message = first;
+        }
+        throw new Error(message);
+      }
+
+      return data;
+    }
+
+    function setApiStatus(online) {
+      const pill = $('#api-status');
+      pill.classList.toggle('offline', !online);
+      $('#api-status-text').textContent = online ? 'API онлайн' : 'API недоступен';
+    }
+
+    async function refresh() {
+      try {
+        const [summary, productPage, warehouses, stock, movements, lowStock, categories] = await Promise.all([
+          api('/api/reports/summary'),
+          api('/api/products?page=1&pageSize=100'),
+          api('/api/warehouses'),
+          api('/api/stock'),
+          api('/api/stock/movements?take=60'),
+          api('/api/reports/low-stock'),
+          api('/api/products/categories')
+        ]);
+
+        state.summary = summary;
+        state.products = productPage.items;
+        state.warehouses = warehouses;
+        state.stock = stock;
+        state.movements = movements;
+        state.lowStock = lowStock;
+        state.categories = categories;
+
+        setApiStatus(true);
+        render();
+      } catch (error) {
+        setApiStatus(false);
+        toast('Не удалось загрузить данные: ' + error.message, 'error');
+      }
+    }
+
+    function render() {
+      renderStats();
+      renderStockFilters();
+      renderSelects();
+      renderStock();
+      renderProducts();
+      renderWarehouses();
+      renderMovements();
+      renderReport();
+      updateOperationFields();
+    }
+
+    function renderStats() {
+      const s = state.summary;
+      if (!s) return;
+
+      $('#stat-products').textContent = fmtNumber.format(s.productsCount);
+      $('#stat-products-sub').textContent = 'категорий: ' + s.byCategory.length;
+      $('#stat-warehouses').textContent = fmtNumber.format(s.warehousesCount);
+      $('#stat-units').textContent = fmtNumber.format(s.totalUnits);
+      $('#stat-value').textContent = fmtMoney.format(s.totalStockValue);
+      $('#stat-value-sub').textContent = 'операций в журнале: ' + fmtNumber.format(s.totalMovements);
+      $('#stat-low').textContent = fmtNumber.format(s.lowStockCount);
+
+      const lowCard = $('#stat-low-card');
+      lowCard.classList.toggle('alert', s.lowStockCount > 0);
+      lowCard.classList.toggle('good', s.lowStockCount === 0);
+      $('#stat-low-sub').textContent = s.lowStockCount > 0 ? 'требуют пополнения' : 'все запасы в норме';
+    }
+
+    function fillSelect(select, options, placeholder) {
+      const previous = select.value;
+      select.innerHTML = (placeholder ? '<option value="">' + esc(placeholder) + '</option>' : '')
+        + options.map((o) => '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>').join('');
+      if (previous && Array.from(select.options).some((o) => o.value === previous)) {
+        select.value = previous;
+      }
+    }
+
+    function renderStockFilters() {
+      fillSelect(
+        $('#stock-warehouse'),
+        state.warehouses.map((w) => ({ value: w.id, label: w.name })),
+        'Все склады'
+      );
+    }
+
+    function renderSelects() {
+      const productOptions = state.products.map((p) => ({ value: p.id, label: p.name + ' (' + p.sku + ')' }));
+      const warehouseOptions = state.warehouses.map((w) => ({ value: w.id, label: w.name }));
+
+      fillSelect($('#op-product'), productOptions, productOptions.length ? null : 'Нет товаров');
+      fillSelect($('#op-warehouse'), warehouseOptions, null);
+      fillSelect($('#op-warehouse-to'), warehouseOptions, null);
+
+      if (state.warehouses.length > 1 && $('#op-warehouse-to').value === $('#op-warehouse').value) {
+        const other = state.warehouses.find((w) => String(w.id) !== $('#op-warehouse').value);
+        if (other) $('#op-warehouse-to').value = String(other.id);
+      }
+
+      $('#category-list').innerHTML = state.categories.map((c) => '<option value="' + esc(c) + '"></option>').join('');
+    }
+
+    function renderStock() {
+      const warehouseId = Number($('#stock-warehouse').value) || null;
+      const term = $('#stock-search').value.trim().toLocaleLowerCase('ru');
+      const lowOnly = $('#stock-low').checked;
+
+      const rows = state.stock.filter((item) => {
+        if (warehouseId && item.warehouseId !== warehouseId) return false;
+        if (lowOnly && !item.isLowStock) return false;
+        if (term) {
+          const haystack = (item.productName + ' ' + item.sku).toLocaleLowerCase('ru');
+          if (!haystack.includes(term)) return false;
+        }
+        return true;
+      });
+
+      $('#stock-count').textContent = 'Позиций: ' + rows.length;
+
+      $('#stock-body').innerHTML = rows.length
+        ? rows.map((item) => {
+            const low = item.isLowStock;
+            return '<tr>'
+              + '<td><div class="cell-title">' + esc(item.productName) + '</div>'
+              + '<div class="cell-sub">' + esc(item.sku) + ' · ' + esc(item.category) + '</div></td>'
+              + '<td>' + esc(item.warehouseName) + '</td>'
+              + '<td><span class="qty' + (low ? ' qty-low' : '') + '">' + fmtNumber.format(item.quantity) + ' ' + esc(item.unit) + '</span>'
+              + (low ? ' <span class="badge badge-low">мин. ' + fmtNumber.format(item.minStock) + '</span>' : '') + '</td>'
+              + '<td class="num">' + fmtPrice(item.price) + '</td>'
+              + '<td class="num">' + fmtMoney.format(item.stockValue) + '</td>'
+              + '</tr>';
+          }).join('')
+        : '<tr><td colspan="5" class="empty">По заданным фильтрам остатков не найдено</td></tr>';
+    }
+
+    function renderProducts() {
+      $('#products-body').innerHTML = state.products.length
+        ? state.products.map((p) => {
+            const low = p.totalStock < p.minStock;
+            return '<tr>'
+              + '<td><span class="badge badge-transfer">' + esc(p.sku) + '</span></td>'
+              + '<td><div class="cell-title">' + esc(p.name) + '</div></td>'
+              + '<td>' + esc(p.category) + '</td>'
+              + '<td>' + esc(p.unit) + '</td>'
+              + '<td class="num">' + fmtPrice(p.price) + '</td>'
+              + '<td class="num">' + fmtNumber.format(p.minStock) + '</td>'
+              + '<td class="num"><span class="qty' + (low ? ' qty-low' : '') + '">' + fmtNumber.format(p.totalStock) + '</span></td>'
+              + '<td class="num"><button class="btn btn-danger-ghost btn-sm" type="button" data-delete-product="' + p.id + '" data-name="' + esc(p.name) + '">Удалить</button></td>'
+              + '</tr>';
+          }).join('')
+        : '<tr><td colspan="8" class="empty">Номенклатура пуста — добавьте первый товар</td></tr>';
+    }
+
+    function renderWarehouses() {
+      $('#warehouse-cards').innerHTML = state.warehouses.length
+        ? state.warehouses.map((w) => {
+            const hasCapacity = w.capacity !== null && w.capacity !== undefined;
+            const percent = hasCapacity && w.capacity > 0 ? Math.min(100, Math.round((w.totalStock / w.capacity) * 100)) : null;
+            const fillClass = percent !== null && percent >= 90 ? 'progress-fill warn' : 'progress-fill';
+            const usage = hasCapacity
+              ? '<div class="progress"><div class="' + fillClass + '" style="width:' + percent + '%"></div></div>'
+                + '<div class="muted small">Заполнено: ' + fmtNumber.format(w.totalStock) + ' из ' + fmtNumber.format(w.capacity) + ' ед. (' + percent + '%)</div>'
+              : '<div class="muted small">Без ограничения вместимости · занято ' + fmtNumber.format(w.totalStock) + ' ед.</div>';
+
+            const stockValue = state.stock
+              .filter((s) => s.warehouseId === w.id)
+              .reduce((sum, s) => sum + s.stockValue, 0);
+
+            return '<article class="card warehouse-card">'
+              + '<div class="warehouse-head">'
+              + '<div><h3>' + esc(w.name) + '</h3><p class="muted small">' + esc(w.address) + '</p></div>'
+              + '<button class="btn btn-danger-ghost btn-sm" type="button" data-delete-warehouse="' + w.id + '" data-name="' + esc(w.name) + '">Удалить</button>'
+              + '</div>'
+              + usage
+              + '<div class="warehouse-meta">'
+              + '<div><span class="meta-label">Позиций</span><span class="meta-value">' + fmtNumber.format(w.positionsCount) + '</span></div>'
+              + '<div><span class="meta-label">Единиц</span><span class="meta-value">' + fmtNumber.format(w.totalStock) + '</span></div>'
+              + '<div><span class="meta-label">Стоимость</span><span class="meta-value">' + fmtMoney.format(stockValue) + '</span></div>'
+              + '</div>'
+              + '</article>';
+          }).join('')
+        : '<div class="empty">Складов пока нет — добавьте первый склад</div>';
+    }
+
+    function renderMovements() {
+      $('#movements-count').textContent = 'Последние операции: ' + state.movements.length;
+
+      $('#movements-body').innerHTML = state.movements.length
+        ? state.movements.map((m) => {
+            const positive = m.quantity >= 0;
+            const badge = movementBadge[m.type] || 'badge-transfer';
+            return '<tr>'
+              + '<td class="small muted" style="white-space:nowrap">' + fmtDate.format(new Date(m.createdAt)) + '</td>'
+              + '<td><span class="badge ' + badge + '">' + esc(m.typeName) + '</span></td>'
+              + '<td><div class="cell-title">' + esc(m.productName) + '</div><div class="cell-sub">' + esc(m.sku) + '</div></td>'
+              + '<td>' + esc(m.warehouseName) + '</td>'
+              + '<td class="num"><span class="' + (positive ? 'pos' : 'neg') + '">' + (positive ? '+' : '−') + fmtNumber.format(Math.abs(m.quantity)) + '</span></td>'
+              + '<td class="small muted">' + esc(m.comment || '—') + '</td>'
+              + '</tr>';
+          }).join('')
+        : '<tr><td colspan="6" class="empty">Операций пока не было</td></tr>';
+    }
+
+    function renderReport() {
+      const low = state.lowStock;
+      const purchaseCost = low.reduce((sum, item) => sum + item.shortage * item.price, 0);
+      $('#low-stock-hint').textContent = low.length
+        ? 'Позиций: ' + low.length + ' · докупка на ' + fmtMoney.format(purchaseCost)
+        : '';
+
+      $('#low-stock-body').innerHTML = low.length
+        ? low.map((item) => '<tr>'
+            + '<td><div class="cell-title">' + esc(item.productName) + '</div><div class="cell-sub">' + esc(item.sku) + ' · ' + esc(item.category) + '</div></td>'
+            + '<td class="num">' + fmtNumber.format(item.totalStock) + '</td>'
+            + '<td class="num">' + fmtNumber.format(item.minStock) + '</td>'
+            + '<td class="num"><span class="badge badge-low">−' + fmtNumber.format(item.shortage) + '</span></td>'
+            + '</tr>').join('')
+        : '<tr><td colspan="4" class="empty">Все запасы в норме — дефицита нет</td></tr>';
+
+      const categories = state.summary ? state.summary.byCategory : [];
+      const maxValue = categories.reduce((max, c) => Math.max(max, c.stockValue), 0);
+
+      $('#category-body').innerHTML = categories.length
+        ? categories.map((c) => {
+            const share = maxValue > 0 ? Math.round((c.stockValue / maxValue) * 100) : 0;
+            return '<tr>'
+              + '<td><div class="cell-title">' + esc(c.category) + '</div>'
+              + '<div class="share"><div class="share-fill" style="width:' + share + '%"></div></div></td>'
+              + '<td class="num">' + fmtNumber.format(c.productsCount) + '</td>'
+              + '<td class="num">' + fmtNumber.format(c.totalUnits) + '</td>'
+              + '<td class="num">' + fmtMoney.format(c.stockValue) + '</td>'
+              + '</tr>';
+          }).join('')
+        : '<tr><td colspan="4" class="empty">Нет данных для отчёта</td></tr>';
+    }
+
+    function updateOperationFields() {
+      const config = opConfig[$('#op-type').value];
+      $('#op-warehouse-label').textContent = config.warehouseLabel;
+      $('#op-quantity-label').textContent = config.quantityLabel;
+      $('#op-quantity').min = String(config.min);
+      $('#op-quantity').placeholder = config.min === 0 ? '0' : '10';
+      $('#op-warehouse-to-field').hidden = !config.secondWarehouse;
+    }
+
+    function toggleForm(formSelector, buttonSelector, visible, labels) {
+      const form = $(formSelector);
+      form.hidden = !visible;
+      $(buttonSelector).textContent = visible ? labels[1] : labels[0];
+      if (visible) form.querySelector('input')?.focus();
+    }
+
+    function activateTab(name) {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + name));
+    }
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+    });
+
+    $('#stock-warehouse').addEventListener('change', renderStock);
+    $('#stock-search').addEventListener('input', renderStock);
+    $('#stock-low').addEventListener('change', renderStock);
+    $('#stock-refresh').addEventListener('click', refresh);
+    $('#op-type').addEventListener('change', updateOperationFields);
+
+    $('#toggle-product-form').addEventListener('click', () => {
+      const form = $('#product-form');
+      toggleForm('#product-form', '#toggle-product-form', form.hidden, ['Добавить товар', 'Скрыть форму']);
+    });
+    $('#cancel-product-form').addEventListener('click', () => {
+      toggleForm('#product-form', '#toggle-product-form', false, ['Добавить товар', 'Скрыть форму']);
+    });
+
+    $('#toggle-warehouse-form').addEventListener('click', () => {
+      const form = $('#warehouse-form');
+      toggleForm('#warehouse-form', '#toggle-warehouse-form', form.hidden, ['Добавить склад', 'Скрыть форму']);
+    });
+    $('#cancel-warehouse-form').addEventListener('click', () => {
+      toggleForm('#warehouse-form', '#toggle-warehouse-form', false, ['Добавить склад', 'Скрыть форму']);
+    });
+
+    $('#product-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const payload = {
+        sku: $('#product-sku').value.trim(),
+        name: $('#product-name').value.trim(),
+        category: $('#product-category').value.trim(),
+        unit: $('#product-unit').value,
+        price: Number($('#product-price').value),
+        minStock: Number($('#product-minstock').value)
+      };
+
+      try {
+        const created = await api('/api/products', { method: 'POST', body: JSON.stringify(payload) });
+        toast('Товар «' + created.name + '» добавлен в номенклатуру');
+        $('#product-form').reset();
+        toggleForm('#product-form', '#toggle-product-form', false, ['Добавить товар', 'Скрыть форму']);
+        await refresh();
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+
+    $('#warehouse-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const capacityValue = $('#warehouse-capacity').value;
+      const payload = {
+        name: $('#warehouse-name').value.trim(),
+        address: $('#warehouse-address').value.trim(),
+        capacity: capacityValue ? Number(capacityValue) : null
+      };
+
+      try {
+        const created = await api('/api/warehouses', { method: 'POST', body: JSON.stringify(payload) });
+        toast('Склад «' + created.name + '» создан');
+        $('#warehouse-form').reset();
+        toggleForm('#warehouse-form', '#toggle-warehouse-form', false, ['Добавить склад', 'Скрыть форму']);
+        await refresh();
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+
+    $('#operation-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const type = $('#op-type').value;
+      const config = opConfig[type];
+      const productId = Number($('#op-product').value);
+      const warehouseId = Number($('#op-warehouse').value);
+      const quantity = Number($('#op-quantity').value);
+      const comment = $('#op-comment').value.trim() || null;
+
+      if (!productId || !warehouseId) {
+        toast('Выберите товар и склад', 'error');
+        return;
+      }
+      if (!Number.isInteger(quantity) || quantity < config.min) {
+        toast(config.min === 0 ? 'Введите неотрицательное целое количество' : 'Количество должно быть целым числом больше нуля', 'error');
+        return;
+      }
+
+      let payload;
+      if (type === 'transfer') {
+        const toWarehouseId = Number($('#op-warehouse-to').value);
+        if (!toWarehouseId) {
+          toast('Выберите склад-получатель', 'error');
+          return;
+        }
+        if (toWarehouseId === warehouseId) {
+          toast('Склады отправления и назначения должны различаться', 'error');
+          return;
+        }
+        payload = { productId, fromWarehouseId: warehouseId, toWarehouseId, quantity, comment };
+      } else if (type === 'adjustment') {
+        payload = { productId, warehouseId, newQuantity: quantity, comment };
+      } else {
+        payload = { productId, warehouseId, quantity, comment };
+      }
+
+      const submit = $('#op-submit');
+      submit.disabled = true;
+      try {
+        await api(config.url, { method: 'POST', body: JSON.stringify(payload) });
+        toast(config.success);
+        $('#op-quantity').value = '';
+        $('#op-comment').value = '';
+        await refresh();
+      } catch (error) {
+        toast(error.message, 'error');
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    document.addEventListener('click', async (event) => {
+      const productButton = event.target.closest('[data-delete-product]');
+      if (productButton) {
+        const name = productButton.dataset.name;
+        if (!confirm('Удалить товар «' + name + '»?')) return;
+        try {
+          await api('/api/products/' + productButton.dataset.deleteProduct, { method: 'DELETE' });
+          toast('Товар «' + name + '» удалён');
+          await refresh();
+        } catch (error) {
+          toast(error.message, 'error');
+        }
+        return;
+      }
+
+      const warehouseButton = event.target.closest('[data-delete-warehouse]');
+      if (warehouseButton) {
+        const name = warehouseButton.dataset.name;
+        if (!confirm('Удалить склад «' + name + '»?')) return;
+        try {
+          await api('/api/warehouses/' + warehouseButton.dataset.deleteWarehouse, { method: 'DELETE' });
+          toast('Склад «' + name + '» удалён');
+          await refresh();
+        } catch (error) {
+          toast(error.message, 'error');
+        }
+      }
+    });
+
+    refresh();
+  </script>
+</body>
+</html>

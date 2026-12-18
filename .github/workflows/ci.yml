@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Сборка и тесты
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Получение исходного кода
+        uses: actions/checkout@v4
+
+      - name: Установка .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Восстановление зависимостей
+        run: dotnet restore WarehouseManager.sln
+
+      - name: Сборка
+        run: dotnet build WarehouseManager.sln --no-restore --configuration Release
+
+      - name: Запуск тестов
+        run: dotnet test tests/WarehouseManager.Tests/WarehouseManager.Tests.csproj --no-build --configuration Release --verbosity normal
