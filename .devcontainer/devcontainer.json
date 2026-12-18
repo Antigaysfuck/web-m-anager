@@ -1,0 +1,12 @@
+{
+  "name": "Warehouse Manager",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:11.0",
+  "forwardPorts": [5179],
+  "portsAttributes": {
+    "5179": {
+      "label": "Warehouse Manager",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "dotnet restore WarehouseManager.sln"
+}
